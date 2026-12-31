@@ -1,0 +1,428 @@
+[
+ {
+  "file": "queue-01.pdf",
+  "queue": true,
+  "answers": {
+   "invoice_number": "NIL/26-27/310",
+   "invoice_date": "2026-12-01",
+   "supplier_name": "Nilgiri Paper Works",
+   "supplier_gstin": "21ZZZZZ0001Z1Z1",
+   "po_number": "PO-7000",
+   "bank_account": "00000177311201",
+   "lines": [
+    {
+     "item_code": "MTL-502",
+     "description": "Copper serving tray",
+     "quantity": "7",
+     "unit_price": "1120.00",
+     "gst_rate": "5",
+     "amount": "7840.00"
+    },
+    {
+     "item_code": "OFC-433",
+     "description": "Steel filing cabinet",
+     "quantity": "6",
+     "unit_price": "9650.00",
+     "gst_rate": "18",
+     "amount": "57900.00"
+    },
+    {
+     "item_code": "TXT-601",
+     "description": "Cotton table runner",
+     "quantity": "12",
+     "unit_price": "410.00",
+     "gst_rate": "5",
+     "amount": "4920.00"
+    },
+    {
+     "item_code": "TXT-618",
+     "description": "Linen cushion cover",
+     "quantity": "11",
+     "unit_price": "265.00",
+     "gst_rate": "5",
+     "amount": "2915.00"
+    }
+   ],
+   "subtotal": "73575.00",
+   "tax_total": "11205.75",
+   "total": "84780.75"
+  }
+ },
+ {
+  "file": "queue-02.pdf",
+  "queue": true,
+  "answers": {
+   "invoice_number": "KAV/26-27/311",
+   "invoice_date": "2026-12-02",
+   "supplier_name": "Kaveri Packaging",
+   "supplier_gstin": "21ZZZZZ0002Z1Z2",
+   "po_number": "PO-7001",
+   "bank_account": "00000277312202",
+   "lines": [
+    {
+     "item_code": "PPR-205",
+     "description": "Kraft wrapping roll 50 m",
+     "quantity": "8",
+     "unit_price": "694.40",
+     "gst_rate": "18",
+     "amount": "5555.20"
+    },
+    {
+     "item_code": "OFC-433",
+     "description": "Steel filing cabinet",
+     "quantity": "6",
+     "unit_price": "9650.00",
+     "gst_rate": "18",
+     "amount": "57900.00"
+    }
+   ],
+   "subtotal": "63455.20",
+   "tax_total": "11421.94",
+   "total": "74877.14"
+  }
+ },
+ {
+  "file": "queue-03.pdf",
+  "queue": true,
+  "answers": {
+   "invoice_number": "BRI/26-27/312",
+   "invoice_date": "2026-12-03",
+   "supplier_name": "Brightnest Lighting",
+   "supplier_gstin": "21ZZZZZ0003Z1Z3",
+   "po_number": "PO-7002",
+   "bank_account": "997844944042",
+   "lines": [
+    {
+     "item_code": "MTL-502",
+     "description": "Copper serving tray",
+     "quantity": "4",
+     "unit_price": "1120.00",
+     "gst_rate": "5",
+     "amount": "4480.00"
+    }
+   ],
+   "subtotal": "4480.00",
+   "tax_total": "224.00",
+   "total": "4704.00"
+  }
+ },
+ {
+  "file": "queue-04.jpg",
+  "queue": true,
+  "answers": {
+   "invoice_number": "ORB/26-27/313",
+   "invoice_date": "2026-12-04",
+   "supplier_name": "Orbit Office Supplies",
+   "supplier_gstin": "21ZZZZZ0004Z1Z4",
+   "po_number": "PO-7003",
+   "bank_account": "00000477314204",
+   "lines": [
+    {
+     "item_code": "MTL-517",
+     "description": "Brass hook set of 6",
+     "quantity": "12",
+     "unit_price": "345.00",
+     "gst_rate": "18",
+     "amount": "4140.00"
+    },
+    {
+     "item_code": "PPR-101",
+     "description": "A4 copier paper, box of 5 reams",
+     "quantity": "5",
+     "unit_price": "1450.00",
+     "gst_rate": "18",
+     "amount": "7250.00"
+    }
+   ],
+   "subtotal": "11390.00",
+   "tax_total": "2050.20",
+   "total": "13440.20"
+  }
+ },
+ {
+  "file": "queue-05.pdf",
+  "queue": true,
+  "answers": {
+   "invoice_number": "TAM/26-27/314",
+   "invoice_date": "2026-12-05",
+   "supplier_name": "Tamra Metal Craft",
+   "supplier_gstin": "21ZZZZZ0005Z1Z5",
+   "po_number": "PO-7004",
+   "bank_account": "00000577315205",
+   "lines": [
+    {
+     "item_code": "MTL-517",
+     "description": "Brass hook set of 6",
+     "quantity": "4",
+     "unit_price": "345.00",
+     "gst_rate": "18",
+     "amount": "1380.00"
+    },
+    {
+     "item_code": "PPR-101",
+     "description": "A4 copier paper, box of 5 reams",
+     "quantity": "12",
+     "unit_price": "1450.00",
+     "gst_rate": "18",
+     "amount": "17400.00"
+    },
+    {
+     "item_code": "TXT-601",
+     "description": "Cotton table runner",
+     "quantity": "8",
+     "unit_price": "410.00",
+     "gst_rate": "5",
+     "amount": "3280.00"
+    },
+    {
+     "item_code": "PPR-205",
+     "description": "Kraft wrapping roll 50 m",
+     "quantity": "12",
+     "unit_price": "620.00",
+     "gst_rate": "18",
+     "amount": "7440.00"
+    }
+   ],
+   "subtotal": "29500.00",
+   "tax_total": "4883.60",
+   "total": "34383.60"
+  }
+ },
+ {
+  "file": "queue-06.pdf",
+  "queue": true,
+  "answers": {
+   "invoice_number": "NIL-26-27-310",
+   "invoice_date": "2026-12-01",
+   "supplier_name": "Nilgiri Paper Works",
+   "supplier_gstin": "21ZZZZZ0001Z1Z1",
+   "po_number": "PO-7000",
+   "bank_account": "00000177311201",
+   "lines": [
+    {
+     "item_code": "MTL-502",
+     "description": "Copper serving tray",
+     "quantity": "7",
+     "unit_price": "1120.00",
+     "gst_rate": "5",
+     "amount": "7840.00"
+    },
+    {
+     "item_code": "OFC-433",
+     "description": "Steel filing cabinet",
+     "quantity": "6",
+     "unit_price": "9650.00",
+     "gst_rate": "18",
+     "amount": "57900.00"
+    },
+    {
+     "item_code": "TXT-601",
+     "description": "Cotton table runner",
+     "quantity": "12",
+     "unit_price": "410.00",
+     "gst_rate": "5",
+     "amount": "4920.00"
+    },
+    {
+     "item_code": "TXT-618",
+     "description": "Linen cushion cover",
+     "quantity": "11",
+     "unit_price": "265.00",
+     "gst_rate": "5",
+     "amount": "2915.00"
+    }
+   ],
+   "subtotal": "73575.00",
+   "tax_total": "11205.75",
+   "total": "84780.75"
+  }
+ },
+ {
+  "file": "queue-07.pdf",
+  "queue": true,
+  "answers": {
+   "invoice_number": "NIL/26-27/316",
+   "invoice_date": "2026-12-07",
+   "supplier_name": "Nilgiri Paper Works",
+   "supplier_gstin": "21ZZZZZ0001Z1Z1",
+   "po_number": "PO-7006",
+   "bank_account": "00000177311201",
+   "lines": [
+    {
+     "item_code": "LGT-120",
+     "description": "LED panel light 18 W",
+     "quantity": "8",
+     "unit_price": "540.00",
+     "gst_rate": "18",
+     "amount": "4320.00"
+    },
+    {
+     "item_code": "PPR-101",
+     "description": "A4 copier paper, box of 5 reams",
+     "quantity": "11",
+     "unit_price": "1450.00",
+     "gst_rate": "18",
+     "amount": "15950.00"
+    }
+   ],
+   "subtotal": "20270.00",
+   "tax_total": "3898.60",
+   "total": "24168.60"
+  }
+ },
+ {
+  "file": "queue-08.jpg",
+  "queue": true,
+  "answers": {
+   "invoice_number": "KAV/26-27/317",
+   "invoice_date": "2026-12-08",
+   "supplier_name": "Kaveri Packaging",
+   "supplier_gstin": "21ZZZZZ0002Z1Z2",
+   "po_number": null,
+   "bank_account": "00000277312202",
+   "lines": [
+    {
+     "item_code": "MTL-517",
+     "description": "Brass hook set of 6",
+     "quantity": "8",
+     "unit_price": "345.00",
+     "gst_rate": "18",
+     "amount": "2760.00"
+    }
+   ],
+   "subtotal": "2760.00",
+   "tax_total": "496.80",
+   "total": "3256.80"
+  }
+ },
+ {
+  "file": "queue-09.pdf",
+  "queue": true,
+  "answers": {
+   "invoice_number": "BRI/26-27/318",
+   "invoice_date": "2026-12-09",
+   "supplier_name": "Brightnest Lighting",
+   "supplier_gstin": "21ZZZZZ0003Z1Z3",
+   "po_number": "PO-7008",
+   "bank_account": "00000377313203",
+   "lines": [
+    {
+     "item_code": "OFC-410",
+     "description": "Ergonomic office chair",
+     "quantity": "30",
+     "unit_price": "7800.00",
+     "gst_rate": "18",
+     "amount": "234000.00"
+    },
+    {
+     "item_code": "PPR-101",
+     "description": "A4 copier paper, box of 5 reams",
+     "quantity": "11",
+     "unit_price": "1450.00",
+     "gst_rate": "18",
+     "amount": "15950.00"
+    }
+   ],
+   "subtotal": "249950.00",
+   "tax_total": "44991.00",
+   "total": "294941.00"
+  }
+ },
+ {
+  "file": "queue-10.pdf",
+  "queue": true,
+  "answers": {
+   "invoice_number": "ORB/26-27/319",
+   "invoice_date": "2026-12-10",
+   "supplier_name": "Orbit Office Supplies",
+   "supplier_gstin": "21ZZZZZ0004Z1Z4",
+   "po_number": "PO-7009",
+   "bank_account": "00000477314204",
+   "lines": [
+    {
+     "item_code": "TXT-601",
+     "description": "Cotton table runner",
+     "quantity": "8",
+     "unit_price": "410.00",
+     "gst_rate": "5",
+     "amount": "3280.00"
+    },
+    {
+     "item_code": "PPR-205",
+     "description": "Kraft wrapping roll 50 m",
+     "quantity": "7",
+     "unit_price": "620.00",
+     "gst_rate": "18",
+     "amount": "4340.00"
+    },
+    {
+     "item_code": "PPR-101",
+     "description": "A4 copier paper, box of 5 reams",
+     "quantity": "2",
+     "unit_price": "1450.00",
+     "gst_rate": "18",
+     "amount": "2900.00"
+    }
+   ],
+   "subtotal": "10520.00",
+   "tax_total": "1467.20",
+   "total": "11987.20"
+  }
+ },
+ {
+  "file": "queue-11.pdf",
+  "queue": true,
+  "answers": {
+   "invoice_number": "TAM/26-27/320",
+   "invoice_date": "2026-12-11",
+   "supplier_name": "Tamra Metal Craft",
+   "supplier_gstin": "21ZZZZZ0005Z1Z5",
+   "po_number": "PO-7010",
+   "bank_account": "00000577315205",
+   "lines": [
+    {
+     "item_code": "TXT-601",
+     "description": "Cotton table runner",
+     "quantity": "11",
+     "unit_price": "410.00",
+     "gst_rate": "5",
+     "amount": "4510.00"
+    },
+    {
+     "item_code": "LGT-120",
+     "description": "LED panel light 18 W",
+     "quantity": "5",
+     "unit_price": "540.00",
+     "gst_rate": "18",
+     "amount": "2700.00"
+    },
+    {
+     "item_code": "MTL-502",
+     "description": "Copper serving tray",
+     "quantity": "5",
+     "unit_price": "1120.00",
+     "gst_rate": "5",
+     "amount": "5600.00"
+    }
+   ],
+   "subtotal": "12810.00",
+   "tax_total": "991.50",
+   "total": "13801.50"
+  }
+ },
+ {
+  "file": "try-1.pdf",
+  "queue": false,
+  "label": "A correct invoice"
+ },
+ {
+  "file": "try-2.pdf",
+  "queue": false,
+  "label": "Overcharged, unusual layout"
+ },
+ {
+  "file": "try-3.jpg",
+  "queue": false,
+  "label": "A scan with a changed bank account"
+ }
+]

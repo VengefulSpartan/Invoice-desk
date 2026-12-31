@@ -1,0 +1,80 @@
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: invoice_test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -q
+      - name: The checks must find every planted mistake
+        run: |
+          python -m tools.make_data evals
+          python -m evals.run answers
+          python -c "import json; e = json.load(open('evals/results-answers.json'))['exceptions']; assert e['missed'] == e['false_alarms'] == 0, e"
+
+  # Runs only after AWS is set up and the repository variable DEPLOY_ROLE exists.
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.DEPLOY_ROLE != ''
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      SERVICE: invoice-desk
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and publish the image
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          echo "${{ github.token }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE }}
+          aws-region: ap-south-1
+      - name: Deploy, then wait until the new version is running
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          jq -n '{app: {image: env.IMAGE, ports: {"8000": "HTTP"},
+                  environment: {DATABASE_URL: env.DATABASE_URL, GEMINI_API_KEY: env.GEMINI_API_KEY}}}' > containers.json
+          jq -n '{containerName: "app", containerPort: 8000, healthCheck: {path: "/api/health", timeoutSeconds: 10, intervalSeconds: 60}}' > endpoint.json
+          VERSION=$(aws lightsail create-container-service-deployment --service-name "$SERVICE" \
+            --containers file://containers.json --public-endpoint file://endpoint.json \
+            --query 'containerService.nextDeployment.version' --output text)
+          for _ in $(seq 40); do
+            sleep 15
+            STATE=$(aws lightsail get-container-services --service-name "$SERVICE" --output json | jq -r --argjson v "$VERSION" \
+              '.containerServices[0] | [.currentDeployment, .nextDeployment] | map(select(. != null and .version == $v) | .state)[0] // "GONE"')
+            echo "$STATE"
+            [ "$STATE" = ACTIVE ] && exit 0
+            [ "$STATE" = FAILED ] || [ "$STATE" = GONE ] && break
+          done
+          echo "The new version did not start. The previous one is still running."
+          exit 1

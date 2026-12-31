@@ -1,0 +1,9 @@
+[tool.ruff]
+line-length = 142
+target-version = "py313"
+lint.select = ["E", "F", "I", "B", "UP"]
+lint.ignore = ["E741"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+pythonpath = ["."]

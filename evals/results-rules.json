@@ -1,0 +1,413 @@
+{
+ "reader": "rules",
+ "model": null,
+ "invoices": 68,
+ "failed_reads": 0,
+ "field_accuracy": 48.9,
+ "field_accuracy_digital": 69.6,
+ "field_accuracy_scan": 0.4,
+ "invoices_fully_correct": 30,
+ "seconds_per_invoice": 0.0,
+ "exceptions": {
+  "planted": 65,
+  "found": 34,
+  "missed": 31,
+  "false_alarms": 72
+ },
+ "accuracy_by_field": {
+  "invoice_number": 47.1,
+  "invoice_date": 44.1,
+  "supplier_name": 67.6,
+  "supplier_gstin": 67.6,
+  "po_number": 47.1,
+  "bank_account": 44.1,
+  "subtotal": 44.1,
+  "tax_total": 44.1,
+  "total": 44.1,
+  "line item_code": 48.3,
+  "line description": 48.3,
+  "line quantity": 48.3,
+  "line unit_price": 48.3,
+  "line gst_rate": 48.3,
+  "line amount": 48.3
+ },
+ "wrong_exceptions": [
+  {
+   "file": "case-02.pdf",
+   "expected": [
+    "PRICE_TOO_HIGH"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-03.jpg",
+   "expected": [
+    "NOT_RECEIVED"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-04.pdf",
+   "expected": [
+    "NOT_ORDERED"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-06.jpg",
+   "expected": [
+    "WRONG_AMOUNT"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-07.pdf",
+   "expected": [
+    "WRONG_AMOUNT"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-09.jpg",
+   "expected": [
+    "POSSIBLE_DUPLICATE"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-10.pdf",
+   "expected": [
+    "BANK_CHANGED"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-12.jpg",
+   "expected": [
+    "UNKNOWN_SUPPLIER"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-14.pdf",
+   "expected": [
+    "MANAGER_APPROVAL"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-15.jpg",
+   "expected": [
+    "GST_RATE"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-16.pdf",
+   "expected": [
+    "MISSING_FIELD"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-18.jpg",
+   "expected": [],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-19.pdf",
+   "expected": [
+    "PRICE_TOO_HIGH"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-21.jpg",
+   "expected": [
+    "NOT_ORDERED"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-24.jpg",
+   "expected": [
+    "WRONG_AMOUNT"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-27.jpg",
+   "expected": [
+    "BANK_CHANGED"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-28.pdf",
+   "expected": [
+    "NO_ORDER"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-29.pdf",
+   "expected": [
+    "UNKNOWN_SUPPLIER"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER",
+    "UNKNOWN_SUPPLIER"
+   ]
+  },
+  {
+   "file": "case-30.jpg",
+   "expected": [
+    "ORDER_NOT_APPROVED"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-33.jpg",
+   "expected": [
+    "MISSING_FIELD"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-35.pdf",
+   "expected": [],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-36.jpg",
+   "expected": [
+    "PRICE_TOO_HIGH"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-39.jpg",
+   "expected": [
+    "WRONG_TAX"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-40.pdf",
+   "expected": [
+    "WRONG_AMOUNT"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-42.jpg",
+   "expected": [
+    "DUPLICATE"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-44.pdf",
+   "expected": [
+    "BANK_CHANGED"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-45.jpg",
+   "expected": [
+    "NO_ORDER"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-48.jpg",
+   "expected": [
+    "MANAGER_APPROVAL"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-51.jpg",
+   "expected": [
+    "WRONG_SUPPLIER"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-53.pdf",
+   "expected": [
+    "PRICE_TOO_HIGH"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-54.jpg",
+   "expected": [
+    "NOT_RECEIVED"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-57.jpg",
+   "expected": [
+    "WRONG_AMOUNT"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-60.jpg",
+   "expected": [
+    "POSSIBLE_DUPLICATE"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-61.pdf",
+   "expected": [
+    "BANK_CHANGED"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-63.jpg",
+   "expected": [
+    "UNKNOWN_SUPPLIER"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-65.pdf",
+   "expected": [
+    "MANAGER_APPROVAL"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-66.jpg",
+   "expected": [
+    "GST_RATE"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  },
+  {
+   "file": "case-68.pdf",
+   "expected": [
+    "WRONG_SUPPLIER"
+   ],
+   "found": [
+    "MISSING_FIELD",
+    "NO_ORDER"
+   ]
+  }
+ ]
+}

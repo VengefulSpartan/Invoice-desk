@@ -1,0 +1,35 @@
+{
+ "reader": "answers",
+ "model": null,
+ "invoices": 68,
+ "failed_reads": 0,
+ "field_accuracy": 100.0,
+ "field_accuracy_digital": 100.0,
+ "field_accuracy_scan": 100.0,
+ "invoices_fully_correct": 68,
+ "seconds_per_invoice": 0.0,
+ "exceptions": {
+  "planted": 65,
+  "found": 65,
+  "missed": 0,
+  "false_alarms": 0
+ },
+ "accuracy_by_field": {
+  "invoice_number": 100.0,
+  "invoice_date": 100.0,
+  "supplier_name": 100.0,
+  "supplier_gstin": 100.0,
+  "po_number": 100.0,
+  "bank_account": 100.0,
+  "subtotal": 100.0,
+  "tax_total": 100.0,
+  "total": 100.0,
+  "line item_code": 100.0,
+  "line description": 100.0,
+  "line quantity": 100.0,
+  "line unit_price": 100.0,
+  "line gst_rate": 100.0,
+  "line amount": 100.0
+ },
+ "wrong_exceptions": []
+}

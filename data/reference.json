@@ -1,0 +1,416 @@
+{
+ "suppliers": [
+  {
+   "id": 1,
+   "name": "Nilgiri Paper Works",
+   "gstin": "21ZZZZZ0001Z1Z1",
+   "bank_account": "00000177311201",
+   "email": "accounts@nilgiri.example"
+  },
+  {
+   "id": 2,
+   "name": "Kaveri Packaging",
+   "gstin": "21ZZZZZ0002Z1Z2",
+   "bank_account": "00000277312202",
+   "email": "accounts@kaveri.example"
+  },
+  {
+   "id": 3,
+   "name": "Brightnest Lighting",
+   "gstin": "21ZZZZZ0003Z1Z3",
+   "bank_account": "00000377313203",
+   "email": "accounts@brightnest.example"
+  },
+  {
+   "id": 4,
+   "name": "Orbit Office Supplies",
+   "gstin": "21ZZZZZ0004Z1Z4",
+   "bank_account": "00000477314204",
+   "email": "accounts@orbit.example"
+  },
+  {
+   "id": 5,
+   "name": "Tamra Metal Craft",
+   "gstin": "21ZZZZZ0005Z1Z5",
+   "bank_account": "00000577315205",
+   "email": "accounts@tamra.example"
+  },
+  {
+   "id": 6,
+   "name": "Greenleaf Textiles",
+   "gstin": "21ZZZZZ0006Z1Z6",
+   "bank_account": "00000677316206",
+   "email": "accounts@greenleaf.example"
+  }
+ ],
+ "orders": [
+  {
+   "number": "PO-7000",
+   "supplier_id": 1,
+   "ordered_on": "2026-11-19",
+   "approved_by": "R. Patnaik",
+   "lines": [
+    {
+     "item_code": "MTL-502",
+     "description": "Copper serving tray",
+     "quantity": "7",
+     "unit_price": "1120.00",
+     "gst_rate": "5",
+     "received": "7"
+    },
+    {
+     "item_code": "OFC-433",
+     "description": "Steel filing cabinet",
+     "quantity": "6",
+     "unit_price": "9650.00",
+     "gst_rate": "18",
+     "received": "6"
+    },
+    {
+     "item_code": "TXT-601",
+     "description": "Cotton table runner",
+     "quantity": "12",
+     "unit_price": "410.00",
+     "gst_rate": "5",
+     "received": "12"
+    },
+    {
+     "item_code": "TXT-618",
+     "description": "Linen cushion cover",
+     "quantity": "11",
+     "unit_price": "265.00",
+     "gst_rate": "5",
+     "received": "11"
+    }
+   ]
+  },
+  {
+   "number": "PO-7001",
+   "supplier_id": 2,
+   "ordered_on": "2026-11-20",
+   "approved_by": "R. Patnaik",
+   "lines": [
+    {
+     "item_code": "PPR-205",
+     "description": "Kraft wrapping roll 50 m",
+     "quantity": "8",
+     "unit_price": "620.00",
+     "gst_rate": "18",
+     "received": "8"
+    },
+    {
+     "item_code": "OFC-433",
+     "description": "Steel filing cabinet",
+     "quantity": "6",
+     "unit_price": "9650.00",
+     "gst_rate": "18",
+     "received": "6"
+    }
+   ]
+  },
+  {
+   "number": "PO-7002",
+   "supplier_id": 3,
+   "ordered_on": "2026-11-21",
+   "approved_by": "R. Patnaik",
+   "lines": [
+    {
+     "item_code": "MTL-502",
+     "description": "Copper serving tray",
+     "quantity": "4",
+     "unit_price": "1120.00",
+     "gst_rate": "5",
+     "received": "4"
+    }
+   ]
+  },
+  {
+   "number": "PO-7003",
+   "supplier_id": 4,
+   "ordered_on": "2026-11-22",
+   "approved_by": "R. Patnaik",
+   "lines": [
+    {
+     "item_code": "MTL-517",
+     "description": "Brass hook set of 6",
+     "quantity": "12",
+     "unit_price": "345.00",
+     "gst_rate": "18",
+     "received": "10"
+    },
+    {
+     "item_code": "PPR-101",
+     "description": "A4 copier paper, box of 5 reams",
+     "quantity": "5",
+     "unit_price": "1450.00",
+     "gst_rate": "18",
+     "received": "5"
+    }
+   ]
+  },
+  {
+   "number": "PO-7004",
+   "supplier_id": 5,
+   "ordered_on": "2026-11-23",
+   "approved_by": "R. Patnaik",
+   "lines": [
+    {
+     "item_code": "MTL-517",
+     "description": "Brass hook set of 6",
+     "quantity": "4",
+     "unit_price": "345.00",
+     "gst_rate": "18",
+     "received": "4"
+    },
+    {
+     "item_code": "PPR-101",
+     "description": "A4 copier paper, box of 5 reams",
+     "quantity": "12",
+     "unit_price": "1450.00",
+     "gst_rate": "18",
+     "received": "12"
+    },
+    {
+     "item_code": "TXT-601",
+     "description": "Cotton table runner",
+     "quantity": "8",
+     "unit_price": "410.00",
+     "gst_rate": "5",
+     "received": "8"
+    },
+    {
+     "item_code": "PPR-205",
+     "description": "Kraft wrapping roll 50 m",
+     "quantity": "12",
+     "unit_price": "620.00",
+     "gst_rate": "18",
+     "received": "12"
+    }
+   ]
+  },
+  {
+   "number": "PO-7006",
+   "supplier_id": 1,
+   "ordered_on": "2026-11-25",
+   "approved_by": "R. Patnaik",
+   "lines": [
+    {
+     "item_code": "LGT-120",
+     "description": "LED panel light 18 W",
+     "quantity": "8",
+     "unit_price": "540.00",
+     "gst_rate": "18",
+     "received": "8"
+    },
+    {
+     "item_code": "PPR-101",
+     "description": "A4 copier paper, box of 5 reams",
+     "quantity": "11",
+     "unit_price": "1450.00",
+     "gst_rate": "18",
+     "received": "11"
+    }
+   ]
+  },
+  {
+   "number": "PO-7007",
+   "supplier_id": 2,
+   "ordered_on": "2026-11-26",
+   "approved_by": "R. Patnaik",
+   "lines": [
+    {
+     "item_code": "MTL-517",
+     "description": "Brass hook set of 6",
+     "quantity": "8",
+     "unit_price": "345.00",
+     "gst_rate": "18",
+     "received": "8"
+    }
+   ]
+  },
+  {
+   "number": "PO-7008",
+   "supplier_id": 3,
+   "ordered_on": "2026-11-27",
+   "approved_by": "R. Patnaik",
+   "lines": [
+    {
+     "item_code": "OFC-410",
+     "description": "Ergonomic office chair",
+     "quantity": "30",
+     "unit_price": "7800.00",
+     "gst_rate": "18",
+     "received": "30"
+    },
+    {
+     "item_code": "PPR-101",
+     "description": "A4 copier paper, box of 5 reams",
+     "quantity": "11",
+     "unit_price": "1450.00",
+     "gst_rate": "18",
+     "received": "11"
+    }
+   ]
+  },
+  {
+   "number": "PO-7009",
+   "supplier_id": 4,
+   "ordered_on": "2026-11-28",
+   "approved_by": "R. Patnaik",
+   "lines": [
+    {
+     "item_code": "TXT-601",
+     "description": "Cotton table runner",
+     "quantity": "8",
+     "unit_price": "410.00",
+     "gst_rate": "5",
+     "received": "8"
+    },
+    {
+     "item_code": "PPR-205",
+     "description": "Kraft wrapping roll 50 m",
+     "quantity": "7",
+     "unit_price": "620.00",
+     "gst_rate": "18",
+     "received": "7"
+    }
+   ]
+  },
+  {
+   "number": "PO-7010",
+   "supplier_id": 5,
+   "ordered_on": "2026-11-29",
+   "approved_by": null,
+   "lines": [
+    {
+     "item_code": "TXT-601",
+     "description": "Cotton table runner",
+     "quantity": "11",
+     "unit_price": "410.00",
+     "gst_rate": "5",
+     "received": "11"
+    },
+    {
+     "item_code": "LGT-120",
+     "description": "LED panel light 18 W",
+     "quantity": "5",
+     "unit_price": "540.00",
+     "gst_rate": "18",
+     "received": "5"
+    },
+    {
+     "item_code": "MTL-502",
+     "description": "Copper serving tray",
+     "quantity": "5",
+     "unit_price": "1120.00",
+     "gst_rate": "5",
+     "received": "5"
+    }
+   ]
+  },
+  {
+   "number": "PO-7040",
+   "supplier_id": 5,
+   "ordered_on": "2026-12-05",
+   "approved_by": "R. Patnaik",
+   "lines": [
+    {
+     "item_code": "PKG-310",
+     "description": "Corrugated box, medium",
+     "quantity": "10",
+     "unit_price": "38.00",
+     "gst_rate": "5",
+     "received": "10"
+    },
+    {
+     "item_code": "PPR-101",
+     "description": "A4 copier paper, box of 5 reams",
+     "quantity": "11",
+     "unit_price": "1450.00",
+     "gst_rate": "18",
+     "received": "11"
+    },
+    {
+     "item_code": "PPR-205",
+     "description": "Kraft wrapping roll 50 m",
+     "quantity": "8",
+     "unit_price": "620.00",
+     "gst_rate": "18",
+     "received": "8"
+    }
+   ]
+  },
+  {
+   "number": "PO-7041",
+   "supplier_id": 6,
+   "ordered_on": "2026-12-06",
+   "approved_by": "R. Patnaik",
+   "lines": [
+    {
+     "item_code": "LGT-120",
+     "description": "LED panel light 18 W",
+     "quantity": "6",
+     "unit_price": "540.00",
+     "gst_rate": "18",
+     "received": "6"
+    },
+    {
+     "item_code": "PPR-205",
+     "description": "Kraft wrapping roll 50 m",
+     "quantity": "10",
+     "unit_price": "620.00",
+     "gst_rate": "18",
+     "received": "10"
+    },
+    {
+     "item_code": "TXT-618",
+     "description": "Linen cushion cover",
+     "quantity": "8",
+     "unit_price": "265.00",
+     "gst_rate": "5",
+     "received": "8"
+    },
+    {
+     "item_code": "TXT-601",
+     "description": "Cotton table runner",
+     "quantity": "9",
+     "unit_price": "410.00",
+     "gst_rate": "5",
+     "received": "9"
+    }
+   ]
+  },
+  {
+   "number": "PO-7042",
+   "supplier_id": 1,
+   "ordered_on": "2026-12-07",
+   "approved_by": "R. Patnaik",
+   "lines": [
+    {
+     "item_code": "MTL-502",
+     "description": "Copper serving tray",
+     "quantity": "5",
+     "unit_price": "1120.00",
+     "gst_rate": "5",
+     "received": "5"
+    },
+    {
+     "item_code": "PKG-315",
+     "description": "Bubble wrap roll 100 m",
+     "quantity": "5",
+     "unit_price": "890.00",
+     "gst_rate": "18",
+     "received": "5"
+    },
+    {
+     "item_code": "PKG-310",
+     "description": "Corrugated box, medium",
+     "quantity": "6",
+     "unit_price": "38.00",
+     "gst_rate": "5",
+     "received": "6"
+    }
+   ]
+  }
+ ]
+}
