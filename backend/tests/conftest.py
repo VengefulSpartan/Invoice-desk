@@ -1,19 +1,22 @@
 """Tests use a real PostgreSQL database, because locks and constraints are part of what we test."""
 import os
+import tempfile
 
 os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL", "postgresql://postgres@localhost:5432/invoice_test")
 os.environ["GEMINI_API_KEY"] = ""
+os.environ["LOCAL_UPLOADS"] = tempfile.mkdtemp()
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from backend.app import db  # noqa: E402
+from backend.app import db, migrate  # noqa: E402
 from backend.app.main import app  # noqa: E402
 
 
 @pytest.fixture(scope="session")
 def server():
-    with TestClient(app):          # creates tables and loads the reference data
+    migrate.run()
+    with TestClient(app):
         with db.connect() as conn:
             conn.execute("TRUNCATE workspaces, upload_events, ai_usage CASCADE")
         yield app

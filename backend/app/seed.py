@@ -3,7 +3,6 @@ import json
 from functools import lru_cache
 
 from . import config, workflow
-from .models import Invoice
 
 MIME = {".pdf": "application/pdf", ".jpg": "image/jpeg"}
 
@@ -22,15 +21,14 @@ def sample_file(name: str) -> tuple[bytes, str]:
 
 def load_reference(db):
     data = json.loads((config.ROOT / "data" / "reference.json").read_text())
-    for s in data["suppliers"]:
-        db.execute("INSERT INTO suppliers VALUES (%(id)s, %(name)s, %(gstin)s, %(bank_account)s, %(email)s) "
-                   "ON CONFLICT DO NOTHING", s)
-    for o in data["orders"]:
-        db.execute("INSERT INTO purchase_orders VALUES (%(number)s, %(supplier_id)s, %(ordered_on)s, %(approved_by)s) "
-                   "ON CONFLICT DO NOTHING", o)
-        for line in o["lines"]:
-            db.execute("INSERT INTO po_lines VALUES (%(number)s, %(item_code)s, %(description)s, %(quantity)s, "
-                       "%(unit_price)s, %(gst_rate)s, %(received)s) ON CONFLICT DO NOTHING", {**line, "number": o["number"]})
+    cursor = db.cursor()
+    cursor.executemany("INSERT INTO suppliers VALUES (%(id)s, %(name)s, %(gstin)s, %(bank_account)s, %(email)s) "
+                       "ON CONFLICT DO NOTHING", data["suppliers"])
+    cursor.executemany("INSERT INTO purchase_orders VALUES (%(number)s, %(supplier_id)s, %(ordered_on)s, %(approved_by)s) "
+                       "ON CONFLICT DO NOTHING", data["orders"])
+    cursor.executemany("INSERT INTO po_lines VALUES (%(number)s, %(item_code)s, %(description)s, %(quantity)s, "
+                       "%(unit_price)s, %(gst_rate)s, %(received)s) ON CONFLICT DO NOTHING",
+                       [{**line, "number": o["number"]} for o in data["orders"] for line in o["lines"]])
 
 
 def new_workspace(db):
@@ -43,8 +41,5 @@ def new_workspace(db):
         raise workflow.NotAllowed("The demo is very busy right now. Please try again in an hour.")
     workspace_id = db.execute("INSERT INTO workspaces DEFAULT VALUES RETURNING id").fetchone()["id"]
     workflow.lock(db, workspace_id)
-    for s in samples():
-        if s["queue"]:
-            workflow.add_invoice(db, workspace_id, "Demo", Invoice.model_validate(s["answers"]), filename=s["file"],
-                                 mime=MIME["." + s["file"].split(".")[-1]], reader="sample", sample=s["file"])
+    workflow.add_samples(db, workspace_id, [{**s, "mime": MIME["." + s["file"].split(".")[-1]]} for s in samples() if s["queue"]])
     return workspace_id

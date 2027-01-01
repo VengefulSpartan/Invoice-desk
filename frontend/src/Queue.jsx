@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { money, STATUS } from "./api.js";
 
-const FILTERS = { open: ["review", "waiting"], ready: ["ready"], done: ["approved", "exported", "rejected"] };
+const FILTERS = { open: ["reading", "failed", "review", "waiting"], ready: ["ready"], done: ["approved", "exported", "rejected"] };
 const NAMES = { open: "To resolve", ready: "Ready", done: "Done", all: "All" };
 
 export default function Queue({ invoices, selected }) {
@@ -31,9 +31,9 @@ export default function Queue({ invoices, selected }) {
         {shown.map((i) => (
           <li key={i.id}>
             <a href={`#/${i.id}`} aria-current={i.id === selected ? "page" : undefined}>
-              <span className="who">{i.supplier ?? "Unknown supplier"}</span>
+              <span className="who">{i.supplier ?? (i.status === "reading" ? "New invoice" : "Unknown supplier")}</span>
               <span className="amount">{money(i.total)}</span>
-              <span className="ref">#{i.id} · {i.number ?? "no number"}</span>
+              <span className="ref">#{i.id} · {i.number ?? (["reading", "failed"].includes(i.status) ? i.filename : "no number")}</span>
               <span className={`state ${i.status}`}>
                 {i.status === "review" ? i.problems[0]?.title + (i.problems.length > 1 ? ` +${i.problems.length - 1}` : "") : STATUS[i.status]}
               </span>

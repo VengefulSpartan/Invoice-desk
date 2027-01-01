@@ -3,3 +3,5 @@ pytest==9.2.0
 httpx==0.29.0
 reportlab==5.2.0
 ruff==0.17.8
+boto3==1.45.11      # already included in AWS Lambda
+moto[s3,sqs,ssm]==5.2.7  # a pretend AWS for the tests

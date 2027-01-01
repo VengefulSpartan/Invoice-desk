@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import ai, assistant, audit, config, db, documents, read_rules, seed, workflow
+from . import ai, assistant, audit, config, db, documents, jobs, seed, storage, workflow
 from .models import Invoice
 
 logging.basicConfig(level=logging.INFO)
@@ -22,9 +22,6 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db.pool.open()
-    db.create_tables()
-    with db.connect() as conn:
-        seed.load_reference(conn)
     yield
     db.pool.close()
 
@@ -105,13 +102,14 @@ def start_session(response: Response, fresh: bool = False, workspace: Annotated[
 def list_invoices(workspace: Workspace):
     with db.connect() as conn:
         rows = conn.execute(
-            "SELECT i.id, i.status, i.filename, i.data->>'supplier_name' AS supplier, i.data->>'invoice_number' AS number, "
+            "SELECT i.id, i.filename, CASE WHEN i.status = 'reading' AND i.reading_since < now() - make_interval(mins => %s) "
+            "THEN 'failed' ELSE i.status END AS status, i.data->>'supplier_name' AS supplier, i.data->>'invoice_number' AS number, "
             "i.data->>'invoice_date' AS date, (i.data->>'total')::numeric AS total, "
             "coalesce(jsonb_agg(jsonb_build_object('code', p.code, 'title', p.title, 'severity', p.severity) ORDER BY p.severity, p.id) "
             " FILTER (WHERE p.id IS NOT NULL AND p.accepted_by IS NULL), '[]') AS problems, "
             "coalesce(max(p.impact) FILTER (WHERE p.accepted_by IS NULL), 0) AS impact "
             "FROM invoices i LEFT JOIN problems p ON p.invoice_id = i.id WHERE i.workspace_id = %s "
-            "GROUP BY i.id ORDER BY i.id DESC", (workspace,)).fetchall()
+            "GROUP BY i.id ORDER BY i.id DESC", (config.STUCK_MINUTES, workspace)).fetchall()
     return rows
 
 
@@ -122,16 +120,12 @@ def show_invoice(invoice_id: int, workspace: Workspace):
         problems = conn.execute("SELECT * FROM problems WHERE invoice_id = %s ORDER BY severity, impact DESC, id", (invoice_id,)).fetchall()
         order = workflow.get_order(conn, row["data"]["po_number"])
         posting = conn.execute("SELECT voucher FROM erp_postings WHERE invoice_id = %s", (invoice_id,)).fetchone()
-    content, mime = file_of(row)
     return {"id": row["id"], "status": row["status"], "filename": row["filename"], "reader": row["reader"],
             "data": row["data"], "read_data": row["read_data"], "problems": problems,
-            "boxes": documents.highlight_boxes(content, mime, Invoice.model_validate(row["read_data"])),
+            "read_error": row["read_error"],
+            "boxes": documents.highlight_boxes(*storage.file_of(row), Invoice.model_validate(row["read_data"])) if row["reader"] else {},
             "order": order and {**order, "lines": list(order["lines"].values())},
             "voucher": posting and posting["voucher"]}
-
-
-def file_of(row) -> tuple[bytes, str]:
-    return seed.sample_file(row["sample"]) if row["sample"] else (bytes(row["content"]), row["mime"])
 
 
 @lru_cache(maxsize=32)
@@ -143,7 +137,7 @@ def sample_preview(name: str) -> bytes:
 def preview(invoice_id: int, workspace: Workspace):
     with db.connect() as conn:
         row = workflow.get(conn, workspace, invoice_id)
-    png = sample_preview(row["sample"]) if row["sample"] else documents.preview(bytes(row["content"]), row["mime"])
+    png = sample_preview(row["sample"]) if row["sample"] else documents.preview(*storage.file_of(row))
     return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
@@ -154,18 +148,6 @@ def show_audit(workspace: Workspace):
 
 
 # ---- Adding an invoice -----------------------------------------------------------------------------
-
-def read_document(content: bytes, mime: str, workspace) -> tuple[Invoice, str, list[str]]:
-    """Use Gemini if it is available. Otherwise read digital PDFs with rules."""
-    text = documents.text_of(content, mime)
-    try:
-        invoice, reader = ai.read_invoice(content, mime, workspace), "gemini"
-    except ai.AIUnavailable:
-        if not text:
-            raise
-        invoice, reader = read_rules.read(text), "rules"
-    return invoice, reader, documents.unverified_fields(invoice, text)
-
 
 def count_upload(workspace):
     """Counted before reading, so parallel uploads cannot slip past the limit."""
@@ -180,16 +162,28 @@ def count_upload(workspace):
 
 
 def add_document(content: bytes, filename: str, workspace, actor, sample=None):
+    """Store the file, then hand the slow part (reading) to the worker and answer at once."""
     mime = documents.check_file(content)
     count_upload(workspace)
-    invoice, reader, unverified = read_document(content, mime, workspace)   # slow, so not inside a transaction
+    file_key = None if sample else storage.save(workspace, content, mime)
     with db.connect() as conn:
         workflow.lock(conn, workspace)
-        return {"id": workflow.add_invoice(conn, workspace, actor, invoice, filename=filename, mime=mime, reader=reader,
-                                           content=None if sample else content, sample=sample, unverified=unverified)}
+        invoice_id = workflow.start_reading(conn, workspace, actor, filename=filename, mime=mime, sample=sample, file_key=file_key)
+    jobs.send(workspace, invoice_id)
+    return {"id": invoice_id}
 
 
-@app.post("/api/invoices", status_code=201)
+@app.post("/api/invoices/{invoice_id}/read-again", status_code=202)
+def read_again(invoice_id: int, workspace: Workspace, actor: Actor):
+    count_upload(workspace)
+    with db.connect() as conn:
+        workflow.lock(conn, workspace)
+        workflow.read_again(conn, workspace, actor, invoice_id)
+    jobs.send(workspace, invoice_id)
+    return {"id": invoice_id}
+
+
+@app.post("/api/invoices", status_code=202)
 def upload(file: UploadFile, workspace: Workspace, actor: Actor):
     name = "".join(c for c in (file.filename or "invoice") if c.isprintable())[-80:]
     return add_document(file.file.read(config.MAX_FILE_BYTES + 1), name, workspace, actor)
@@ -200,7 +194,7 @@ def list_samples():
     return [{"file": s["file"], "label": s["label"]} for s in seed.samples() if not s["queue"]]
 
 
-@app.post("/api/samples/{name}", status_code=201)
+@app.post("/api/samples/{name}", status_code=202)
 def try_sample(name: str, workspace: Workspace, actor: Actor):
     return add_document(seed.sample_file(name)[0], name, workspace, actor, sample=name)
 

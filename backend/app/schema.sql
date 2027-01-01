@@ -20,15 +20,17 @@ CREATE TABLE IF NOT EXISTS invoices (
   workspace_id uuid NOT NULL REFERENCES workspaces ON DELETE CASCADE,
   filename text NOT NULL, mime text NOT NULL,
   sample text,                                  -- name of a built-in file, or
-  content bytea,                                -- the uploaded file itself
-  reader text NOT NULL,                         -- gemini, rules or sample
+  file_key text,                                -- where the uploaded file is stored
+  reader text,                                  -- gemini, rules or sample; empty until it is read
   data jsonb NOT NULL,                          -- current values, after corrections
-  read_data jsonb NOT NULL,                     -- what the reader returned, never changed
+  read_data jsonb NOT NULL,                          -- what the reader returned, never changed
   unverified jsonb NOT NULL DEFAULT '[]',       -- fields not found in the document text
-  status text NOT NULL DEFAULT 'review'
-    CHECK (status IN ('review','ready','waiting','approved','rejected','exported')),
+  status text NOT NULL CHECK (status IN
+    ('reading','failed','review','ready','waiting','approved','rejected','exported')),
+  reading_since timestamptz NOT NULL DEFAULT now(),
+  read_error text,                              -- shown to the user when reading failed
   created_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (sample IS NOT NULL OR content IS NOT NULL));
+  CHECK (sample IS NOT NULL OR file_key IS NOT NULL));
 CREATE INDEX IF NOT EXISTS invoices_by_workspace ON invoices (workspace_id, id);
 CREATE TABLE IF NOT EXISTS problems (
   id bigserial PRIMARY KEY,

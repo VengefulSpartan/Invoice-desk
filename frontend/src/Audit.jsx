@@ -3,6 +3,9 @@ import { api } from "./api.js";
 
 const describe = {
   received: (d) => `received ${d.file}`,
+  read: (d) => `read the invoice with ${d.reader === "gemini" ? "Gemini" : "text rules"}`,
+  "could not read": (d) => `could not read the invoice: ${d.reason}`,
+  "asked to read again": () => "asked to read it again",
   corrected: (d) => `changed ${d.field.replace(/^lines\.(\d+)\.(.*)/, (_, i, f) => `line ${Number(i) + 1} ${f}`).replaceAll("_", " ")} from ${d.before ?? "nothing"} to ${d.after ?? "nothing"}`,
   accepted: (d) => `accepted "${d.problem}": ${d.reason}`,
   approved: () => "approved it",

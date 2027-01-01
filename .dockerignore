@@ -6,3 +6,5 @@ evals
 infra
 backend/tests
 .env
+build
+uploads

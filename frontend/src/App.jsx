@@ -26,6 +26,14 @@ export default function App() {
     return () => removeEventListener("hashchange", onHash);
   }, [refresh]);
 
+  // Bills are read in the background, so look again every two seconds until all are done.
+  const reading = invoices.some((i) => i.status === "reading");
+  useEffect(() => {
+    if (!reading) return;
+    const timer = setInterval(() => refresh().catch(() => {}), 2000);
+    return () => clearInterval(timer);
+  }, [reading, refresh]);
+
   function pickRole(r) { setRole(r); changeRole(r); }
 
   async function startAgain() {
@@ -60,7 +68,7 @@ export default function App() {
       {error && <p className="error bar" role="alert">{error}</p>}
       <Queue invoices={invoices} selected={id} />
       <main className="page">
-        {page === "log" ? <Audit /> : id ? <Invoice key={id} id={id} role={role} onChange={refresh} /> : <Welcome invoices={invoices} />}
+        {page === "log" ? <Audit /> : id ? <Invoice key={id} id={id} status={invoices.find((i) => i.id === id)?.status} role={role} onChange={refresh} /> : <Welcome invoices={invoices} />}
       </main>
       {panel === "upload" && <Upload ai={session.ai} onClose={() => setPanel(null)} onDone={async (newId) => { setPanel(null); await refresh(); location.hash = `#/${newId}`; }} />}
       {panel === "chat" && <Chat ai={session.ai} current={id} onClose={() => setPanel(null)} />}
