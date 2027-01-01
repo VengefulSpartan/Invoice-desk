@@ -1,7 +1,7 @@
 """Everything that changes an invoice. Each function runs inside one database transaction.
 
-    review -> ready -> approved -> exported
-       \\-> waiting (for the supplier)      rejected can follow review, ready or waiting
+    reading -> review -> ready -> approved -> exported
+       \\-> failed  \\-> waiting (for the supplier)      rejected can follow review, ready or waiting
 
 The workspace row is locked first, so two clicks at the same moment are handled one after the other.
 """
@@ -10,7 +10,7 @@ from decimal import Decimal
 from psycopg.types.json import Jsonb
 from pydantic import ValidationError
 
-from . import audit
+from . import audit, config
 from .checks import Known, match_line, run_checks
 from .models import HEADER_FIELDS, Invoice, Line
 
@@ -41,73 +41,144 @@ def get(db, workspace_id, invoice_id) -> dict:
 def get_open(db, workspace_id, invoice_id) -> dict:
     row = get(db, workspace_id, invoice_id)
     if row["status"] not in OPEN:
-        raise NotAllowed(f"This invoice is already {row['status']}.")
+        raise NotAllowed("This invoice has not been read yet." if row["status"] in ("reading", "failed")
+                         else f"This invoice is already {row['status']}.")
     return row
 
 
+def get_orders(db, numbers: list[str]) -> dict[str, dict]:
+    """Purchase orders by number, each with its supplier's name and its lines by item code."""
+    orders = {o["number"]: {**o, "lines": {}} for o in db.execute(
+        "SELECT o.*, s.name AS supplier_name FROM purchase_orders o JOIN suppliers s ON s.id = o.supplier_id "
+        "WHERE number = ANY(%s)", (numbers,)).fetchall()}
+    for line in db.execute("SELECT * FROM po_lines WHERE po_number = ANY(%s) ORDER BY item_code", (numbers,)).fetchall():
+        orders[line["po_number"]]["lines"][line["item_code"]] = line
+    return orders
+
+
 def get_order(db, number: str | None) -> dict | None:
-    order = db.execute("SELECT o.*, s.name AS supplier_name FROM purchase_orders o "
-                       "JOIN suppliers s ON s.id = o.supplier_id WHERE number = %s", (number,)).fetchone()
-    if order:
-        rows = db.execute("SELECT * FROM po_lines WHERE po_number = %s ORDER BY item_code", (number,)).fetchall()
-        order["lines"] = {r["item_code"]: r for r in rows}
-    return order
+    return get_orders(db, [number]).get(number) if number else None
 
 
-def add_invoice(db, workspace_id, actor, invoice: Invoice, *, filename, mime, reader,
-                content=None, sample=None, unverified=()) -> int:
-    data = Jsonb(invoice.model_dump(mode="json"))
-    row = db.execute("INSERT INTO invoices (workspace_id, filename, mime, sample, content, reader, data, read_data, unverified) "
-                     "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-                     (workspace_id, filename, mime, sample, content, reader, data, data, Jsonb(list(unverified)))).fetchone()
-    audit.write(db, workspace_id, actor, "received", row["id"], file=filename, reader=reader)
-    recheck(db, workspace_id, row["id"])
+# ---- Adding and reading ----------------------------------------------------------------------------
+
+def add_samples(db, workspace_id, files: list[dict]):
+    """Fill a new workspace with invoices whose values are already known."""
+    cursor, ids = db.cursor(), []
+    values = [Jsonb(Invoice.model_validate(f["answers"]).model_dump(mode="json")) for f in files]
+    cursor.executemany("INSERT INTO invoices (workspace_id, filename, mime, sample, reader, data, read_data, status) "
+                       "VALUES (%s, %s, %s, %s, 'sample', %s, %s, 'review') RETURNING id",
+                       [(workspace_id, f["file"], f["mime"], f["file"], v, v) for f, v in zip(files, values, strict=True)],
+                       returning=True)
+    for result in cursor.results():
+        ids.append(result.fetchone()["id"])
+    audit.write_many(db, workspace_id, [("Demo", "received", i, {"file": f["file"]}) for i, f in zip(ids, files, strict=True)])
+    recheck(db, workspace_id)
+    return ids
+
+
+def start_reading(db, workspace_id, actor, *, filename, mime, sample=None, file_key=None) -> int:
+    empty = Jsonb(Invoice().model_dump(mode="json"))
+    row = db.execute("INSERT INTO invoices (workspace_id, filename, mime, sample, file_key, data, read_data, status) "
+                     "VALUES (%s, %s, %s, %s, %s, %s, %s, 'reading') RETURNING id",
+                     (workspace_id, filename, mime, sample, file_key, empty, empty)).fetchone()
+    audit.write(db, workspace_id, actor, "received", row["id"], file=filename)
     return row["id"]
 
 
-def recheck(db, workspace_id, invoice_id, keep_waiting=False):
-    """Run every check again. A problem someone accepted stays accepted only if nothing about it changed."""
-    row = get(db, workspace_id, invoice_id)
-    inv = Invoice.model_validate(row["data"])
-    order = get_order(db, inv.po_number)
-    others = db.execute("SELECT id, status, data FROM invoices WHERE workspace_id = %s AND id <> %s ORDER BY id",
-                        (workspace_id, invoice_id)).fetchall()
+def finish_reading(db, workspace_id, invoice_id, invoice: Invoice, reader: str, unverified=()):
+    """Save what the reader found. The queue can deliver a job twice, so a second result is ignored."""
+    if get(db, workspace_id, invoice_id)["status"] != "reading":
+        return
+    data = Jsonb(invoice.model_dump(mode="json"))
+    db.execute("UPDATE invoices SET status = 'review', reader = %s, data = %s, read_data = %s, unverified = %s WHERE id = %s",
+               (reader, data, data, Jsonb(list(unverified)), invoice_id))
+    audit.write(db, workspace_id, "Reader", "read", invoice_id, reader=reader)
+    recheck(db, workspace_id)
+
+
+def fail_reading(db, workspace_id, invoice_id, message: str):
+    done = db.execute("UPDATE invoices SET status = 'failed', read_error = %s WHERE id = %s AND workspace_id = %s "
+                      "AND status = 'reading' RETURNING id", (message, invoice_id, workspace_id)).fetchone()
+    if done:
+        audit.write(db, workspace_id, "Reader", "could not read", invoice_id, reason=message)
+
+
+def read_again(db, workspace_id, actor, invoice_id):
+    done = db.execute("UPDATE invoices SET status = 'reading', read_error = NULL, reading_since = now() "
+                      "WHERE id = %s AND workspace_id = %s AND (status = 'failed' OR (status = 'reading' AND "
+                      "reading_since < now() - make_interval(mins => %s))) RETURNING id",
+                      (invoice_id, workspace_id, config.STUCK_MINUTES)).fetchone()
+    if not done:
+        raise NotAllowed("This invoice is not waiting to be read again.")
+    audit.write(db, workspace_id, actor, "asked to read again", invoice_id)
+
+
+# ---- Checking --------------------------------------------------------------------------------------
+
+def recheck(db, workspace_id, changed=None):
+    """Run every check on every open invoice, because a decision on one can change another.
+
+    For example, rejecting an invoice clears the duplicate warning on its copy. All records are
+    loaded first and all changes are saved at the end, so this needs only a few database trips.
+    A problem someone accepted stays accepted unless something about it changed.
+    `changed` is the invoice being worked on: if it was waiting for the supplier, it no longer is.
+    """
+    rows = db.execute("SELECT id, status, mime, data, unverified, (now() AT TIME ZONE 'Asia/Kolkata')::date AS today "
+                      "FROM invoices WHERE workspace_id = %s AND status NOT IN ('reading', 'failed') ORDER BY id",
+                      (workspace_id,)).fetchall()
+    invoices = {r["id"]: Invoice.model_validate(r["data"]) for r in rows}
+    suppliers = {s["gstin"]: s for s in db.execute("SELECT * FROM suppliers").fetchall()}
+    orders = get_orders(db, [i.po_number for i in invoices.values() if i.po_number])
+    saved: dict[int, dict] = {}
+    for p in db.execute("SELECT p.* FROM problems p JOIN invoices i ON i.id = p.invoice_id WHERE i.workspace_id = %s",
+                        (workspace_id,)).fetchall():
+        saved.setdefault(p["invoice_id"], {})[(p["code"], p["field"], p["detail"], p["suggestion"])] = p
+
+    new, gone, statuses = [], [], []
+    for row in rows:
+        if row["status"] not in OPEN:
+            continue
+        inv, old, still_open = invoices[row["id"]], saved.get(row["id"], {}), 0
+        order = orders.get(inv.po_number)
+        known = Known(supplier=suppliers.get(inv.supplier_gstin), order=order, unverified=row["unverified"],
+                      already_billed=billed_before(row["id"], order, rows, invoices),
+                      others=[r for r in rows if r["id"] < row["id"]], is_scan=row["mime"] != "application/pdf",
+                      today=row["today"])
+        for problem in run_checks(inv, known):
+            before = old.pop((problem.code, problem.field, problem.detail, problem.suggestion), None)
+            still_open += before is None or before["accepted_by"] is None
+            if before is None:
+                new.append({**problem.model_dump(), "invoice_id": row["id"]})
+        gone += [p["id"] for p in old.values()]
+        status = "review" if still_open else "ready"
+        if status != row["status"] and (row["status"] != "waiting" or row["id"] == changed):
+            statuses.append((status, row["id"]))
+
+    cursor = db.cursor()
+    if gone:
+        cursor.execute("DELETE FROM problems WHERE id = ANY(%s)", (gone,))
+    if new:
+        cursor.executemany("INSERT INTO problems (invoice_id, code, severity, title, detail, suggestion, field, impact, "
+                           "can_accept, needs_manager) VALUES (%(invoice_id)s, %(code)s, %(severity)s, %(title)s, %(detail)s, "
+                           "%(suggestion)s, %(field)s, %(impact)s, %(can_accept)s, %(needs_manager)s)", new)
+    if statuses:
+        cursor.executemany("UPDATE invoices SET status = %s WHERE id = %s", statuses)
+
+
+def billed_before(invoice_id, order, rows, invoices) -> dict[str, Decimal]:
+    """How many of each item on this order we have already agreed to pay for."""
     billed: dict[str, Decimal] = {}
-    for other in others:
-        if order and other["status"] in ("approved", "exported") and other["data"]["po_number"] == inv.po_number:
-            for line in Invoice.model_validate(other["data"]).lines:
+    for r in rows:
+        other = invoices[r["id"]]
+        if order and r["id"] != invoice_id and r["status"] in ("approved", "exported") and other.po_number == order["number"]:
+            for line in other.lines:
                 if (ordered := match_line(line, order["lines"])) and line.quantity:
                     billed[ordered["item_code"]] = billed.get(ordered["item_code"], Decimal(0)) + line.quantity
-    known = Known(
-        supplier=db.execute("SELECT * FROM suppliers WHERE gstin = %s", (inv.supplier_gstin,)).fetchone(),
-        order=order, already_billed=billed, unverified=row["unverified"],
-        others=[o for o in others if o["id"] < invoice_id], is_scan=row["mime"] != "application/pdf",
-        today=db.execute("SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date AS d").fetchone()["d"])
-
-    # Problems that are still exactly the same keep their row, and with it any acceptance.
-    same = lambda p: (p["code"], p["field"], p["detail"], p["suggestion"])  # noqa: E731
-    old = {same(p): p for p in db.execute("SELECT * FROM problems WHERE invoice_id = %s", (invoice_id,)).fetchall()}
-    still_open = 0
-    for problem in run_checks(inv, known):
-        p = problem.model_dump()
-        if before := old.pop(same(p), None):
-            still_open += before["accepted_by"] is None
-            continue
-        still_open += 1
-        db.execute("INSERT INTO problems (invoice_id, code, severity, title, detail, suggestion, field, impact, can_accept, "
-                   "needs_manager) VALUES (%(invoice_id)s, %(code)s, %(severity)s, %(title)s, %(detail)s, %(suggestion)s, "
-                   "%(field)s, %(impact)s, %(can_accept)s, %(needs_manager)s)", {**p, "invoice_id": invoice_id})
-    db.execute("DELETE FROM problems WHERE id = ANY(%s)", ([p["id"] for p in old.values()],))
-    if row["status"] in OPEN and not (keep_waiting and row["status"] == "waiting"):
-        db.execute("UPDATE invoices SET status = %s WHERE id = %s", ("review" if still_open else "ready", invoice_id))
+    return billed
 
 
-def recheck_others(db, workspace_id, invoice_id):
-    """A decision on one invoice can change another, such as a duplicate or a shared order."""
-    for row in db.execute("SELECT id FROM invoices WHERE workspace_id = %s AND id <> %s AND status = ANY(%s) ORDER BY id",
-                          (workspace_id, invoice_id, list(OPEN))).fetchall():
-        recheck(db, workspace_id, row["id"], keep_waiting=True)
-
+# ---- Deciding --------------------------------------------------------------------------------------
 
 def correct(db, workspace_id, actor, invoice_id, field: str, value: str | None):
     """field is a header field such as "total", or a line value such as "lines.0.quantity"."""
@@ -134,8 +205,7 @@ def correct(db, workspace_id, actor, invoice_id, field: str, value: str | None):
     unverified = [f for f in row["unverified"] if f != field]
     db.execute("UPDATE invoices SET data = %s, unverified = %s WHERE id = %s", (Jsonb(new), Jsonb(unverified), invoice_id))
     audit.write(db, workspace_id, actor, "corrected", invoice_id, field=field, before=before, after=value)
-    recheck(db, workspace_id, invoice_id)
-    recheck_others(db, workspace_id, invoice_id)
+    recheck(db, workspace_id, changed=invoice_id)
 
 
 def accept(db, workspace_id, actor, invoice_id, problem_id: int, reason: str):
@@ -152,19 +222,19 @@ def accept(db, workspace_id, actor, invoice_id, problem_id: int, reason: str):
     db.execute("UPDATE problems SET accepted_by = %s, accepted_reason = %s WHERE id = %s", (actor, reason.strip(), problem_id))
     audit.write(db, workspace_id, actor, "accepted", invoice_id, problem=problem["title"], detail=problem["detail"],
                 reason=reason.strip())
-    recheck(db, workspace_id, invoice_id)
+    recheck(db, workspace_id, changed=invoice_id)
 
 
 def approve(db, workspace_id, actor, invoice_id):
     get_open(db, workspace_id, invoice_id)
-    recheck(db, workspace_id, invoice_id)      # records may have changed since the page was opened
+    recheck(db, workspace_id, changed=invoice_id)      # records may have changed since the page was opened
     row = get(db, workspace_id, invoice_id)
     if row["status"] != "ready":
         # returned, not raised: raising would undo the fresh check results
         return "Something changed. Please resolve the open problems first."
     db.execute("UPDATE invoices SET status = 'approved' WHERE id = %s", (invoice_id,))
     audit.write(db, workspace_id, actor, "approved", invoice_id, total=row["data"]["total"])
-    recheck_others(db, workspace_id, invoice_id)
+    recheck(db, workspace_id)
     return None
 
 
@@ -174,7 +244,7 @@ def reject(db, workspace_id, actor, invoice_id, reason: str):
         raise NotAllowed("Please give a short reason.")
     db.execute("UPDATE invoices SET status = 'rejected' WHERE id = %s", (invoice_id,))
     audit.write(db, workspace_id, actor, "rejected", invoice_id, reason=reason.strip())
-    recheck_others(db, workspace_id, invoice_id)
+    recheck(db, workspace_id)
 
 
 def wait_for_supplier(db, workspace_id, actor, invoice_id):

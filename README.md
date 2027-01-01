@@ -18,12 +18,28 @@ file ──> read ──────────> check ────────
                     every step goes into the activity log
 ```
 
+On AWS:
+
+```
+visitor ──> API Gateway ──> web Lambda ──> SQS queue ──> worker Lambda ──> Gemini
+                                │                             │
+                                ├────── S3 (the files) ───────┤
+                                └── PostgreSQL on Neon ───────┘
+```
+
+Uploading a bill saves the file, puts a job in the queue and answers straight away. The worker takes jobs from the
+queue and reads the bills. The page shows "Being read" until the result is there.
+
 | Part | File |
 |---|---|
 | The checks: matching, duplicates, wrong amounts, approvals | `backend/app/checks.py` |
 | Reading with Gemini, cost tracking, daily budget | `backend/app/ai.py` |
 | Reading without AI (also the baseline) | `backend/app/read_rules.py` |
 | What each button does, and the locking | `backend/app/workflow.py` |
+| Queue jobs: reading a bill, trying again, giving up | `backend/app/jobs.py` |
+| The two Lambda functions | `backend/app/lambdas.py` |
+| Everything on AWS | `infra/main.tf` |
+| Release, and going back if it fails | `tools/release.sh` |
 | Chat | `backend/app/assistant.py` |
 | Activity log | `backend/app/audit.py` |
 | Made-up invoices with known answers | `tools/make_data.py` |
@@ -42,6 +58,15 @@ file ──> read ──────────> check ────────
 - **Exporting twice posts once.** A unique constraint in the database guarantees it, not just the code.
 - **The activity log shows tampering.** Each entry includes the hash of the one before. Limit: someone who can rewrite
   the whole table could rebuild the chain, so a real system would also store the latest hash elsewhere.
+- **A queue sits between uploading and reading.** Gemini can be slow or busy. With a queue the visitor never waits for
+  it, a failed job is tried three times, and a job that still fails is kept aside and sends an alert email.
+- **Lambda instead of a server.** A demo is idle most of the day, and Lambda costs nothing while idle. The price is a
+  slower first page after a quiet spell.
+- **Each part gets only the permissions it needs.** GitHub signs in to AWS with a short-lived token that only this
+  repository's main branch can get, so no AWS password is stored on GitHub.
+- **A release that does not work is undone.** Each release is a new numbered version. The live name moves to it, the
+  site is tried, and the name moves back if that fails. Database changes are not undone, so they must also work with the old version.
+- **The database is on Neon, not AWS,** because its free plan does not run out after a few months.
 - **Each visitor gets a private copy** that is deleted after a day, so a public demo stays clean.
 
 ## Measured results
@@ -62,32 +87,56 @@ python -m tools.make_data evals
 python -m evals.run rules      # or: answers, gemini
 ```
 
-## Run it
+## Run it on your computer
 
-Needs Python 3.13, Node 22 and PostgreSQL.
+With Docker: `docker compose up`, then open http://localhost:8000. No AWS account is needed: files go to a folder and
+bills are read straight away instead of through the queue.
+
+Without Docker you need Python 3.13, Node 22 and PostgreSQL:
 
 ```
 createdb invoice_desk
 pip install -r requirements-dev.txt
 (cd frontend && npm ci && npm run build)
 export DATABASE_URL=postgresql://localhost/invoice_desk GEMINI_API_KEY=...   # the key is optional
+python -m backend.app.migrate
 uvicorn backend.app.main:app --port 8000
 ```
 
 Tests need a second, empty database: `createdb invoice_test`, then
-`TEST_DATABASE_URL=postgresql://localhost/invoice_test pytest`.
+`TEST_DATABASE_URL=postgresql://localhost/invoice_test pytest`. They use a pretend AWS, so they cost nothing.
 
 ## Put it online
 
-1. **Database:** create a free Neon project and copy its connection string.
-2. **AWS:** in `infra/`, run `terraform init`, then
-   `terraform apply -var github_repo=OWNER/NAME -var alert_email=YOU@EXAMPLE.COM`. It creates the container service,
-   a deploy role that only this repository's main branch can use, and a cost alert.
-3. **GitHub:** add the secrets `DATABASE_URL` and `GEMINI_API_KEY`, and the variable `DEPLOY_ROLE` (printed by Terraform).
-4. Push to main. The first deploy fails until the new package under your GitHub profile is set to public,
-   because AWS downloads the image from there. Then run the job again.
+You need an AWS account with its command line signed in, Terraform, and a free Neon account.
 
-Cost: $7 a month for the container, $0 for Neon's free plan, and Gemini capped by `DAILY_AI_BUDGET_USD` (default $0.50 a day).
+1. **Database.** Create a Neon project in the AWS region closest to yours (Singapore for India). Copy the connection
+   string with "connection pooling" switched off.
+2. **AWS.** Run this, and answer `yes` after reading the list of what it will create. For a region other than Mumbai,
+   add `-var region=...`. In a copy of this repository, also set `github_repo`.
+   ```
+   cd infra
+   terraform init
+   terraform apply -var alert_email=YOU@EXAMPLE.COM
+   ```
+   Then click the link in the email from AWS, or the alerts will not reach you.
+3. **Secrets.** In the AWS console open Systems Manager, then Parameter Store, and create two parameters of type
+   SecureString: `/invoice-desk/DATABASE_URL` and `/invoice-desk/GEMINI_API_KEY`.
+4. **GitHub.** Under Settings, Secrets and variables, Actions, Variables, add `APP_URL` and `DEPLOY_ROLE` with the
+   values Terraform printed. Add `AWS_REGION` too if it is not `ap-south-1`.
+5. **Release.** Push to main, or run the last workflow again. The site opens at `APP_URL`.
+
+To remove everything from AWS: `terraform destroy` with the same options.
+
+Cost: a demo's traffic should cost close to nothing. Lambda and SQS have a monthly free allowance, API Gateway costs
+about $1 per million requests, and Neon's free plan is $0. Gemini is capped by `DAILY_AI_BUDGET_USD` (default $0.50 a
+day), and AWS sends an email if the month is heading past 80% of $5.
+
+## What has been tested
+
+The Terraform, the queue, a good release and a broken release that had to be undone were all run against
+[moto](https://github.com/getmoto/moto), a pretend AWS. It does not check permissions, and the cost alert was left out
+because moto could not create it. **Nothing has run on a real AWS account yet.**
 
 ## Not built yet
 

@@ -23,6 +23,7 @@ const rupee = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR
 export const money = (v) => (v == null || v === "" ? "–" : rupee.format(v));
 export const day = (v) => (v ? new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "–");
 export const STATUS = {
+  reading: "Being read…", failed: "Could not be read",
   review: "Needs review", ready: "Ready to approve", waiting: "Waiting for supplier",
   approved: "Approved", exported: "Exported", rejected: "Rejected",
 };

@@ -6,7 +6,7 @@ const HEADER = [["supplier_name", "Supplier"], ["supplier_gstin", "GSTIN"], ["in
 const COLUMNS = [["description", "Item"], ["quantity", "Qty"], ["unit_price", "Price", money], ["gst_rate", "GST %"], ["amount", "Amount", money]];
 const READERS = { gemini: "Read by Gemini", rules: "Read by text rules (no AI)", sample: "Sample data, filled in beforehand" };
 
-export default function Invoice({ id, role, onChange }) {
+export default function Invoice({ id, status, role, onChange }) {
   const [inv, setInv] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -14,7 +14,7 @@ export default function Invoice({ id, role, onChange }) {
   const [email, setEmail] = useState(null);
 
   const load = useCallback(() => api(`/invoices/${id}`).then(setInv), [id]);
-  useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
+  useEffect(() => { load().catch((e) => setError(e.message)); }, [load, status]);
 
   // Run one action, then show the fresh state. Returns true if it worked.
   async function act(path, body) {
@@ -34,6 +34,7 @@ export default function Invoice({ id, role, onChange }) {
   }
 
   if (!inv) return <p className="message" role={error ? "alert" : "status"}>{error || "Loading invoice…"}</p>;
+  if (!inv.reader) return <Unread inv={inv} failed={inv.status === "failed" || status === "failed"} error={error} busy={busy} onRetry={() => act("read-again")} />;
   const isOpen = ["review", "ready", "waiting"].includes(inv.status);
   const open = inv.problems.filter((p) => !p.accepted_by);
   const accepted = inv.problems.filter((p) => p.accepted_by);
@@ -117,6 +118,21 @@ export default function Invoice({ id, role, onChange }) {
   );
 }
 
+function Unread({ inv, failed, error, busy, onRetry }) {
+  return (
+    <article className="invoice">
+      <header>
+        <a className="back" href="#/">All invoices</a>
+        <h1>{failed ? "This invoice could not be read" : "Reading the invoice…"}</h1>
+        <p role="status">{failed ? inv.read_error ?? "It took too long." : "This usually takes a few seconds. You can carry on with other invoices."}</p>
+        {failed && <div className="actions"><button className="button" disabled={busy} onClick={onRetry}>Try again</button></div>}
+        {error && <p className="error" role="alert">{error}</p>}
+      </header>
+      <div className="columns"><Document inv={inv} open={[]} /></div>
+    </article>
+  );
+}
+
 function Document({ inv, open, focus }) {
   const flagged = new Set(open.map((p) => p.field));
   return (
@@ -128,7 +144,7 @@ function Document({ inv, open, focus }) {
             style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }} />
         ))}
       </div>
-      <figcaption>{inv.filename}{!Object.keys(inv.boxes).length && ". Highlights are not available for pictures."}</figcaption>
+      <figcaption>{inv.filename}{inv.reader && !Object.keys(inv.boxes).length && ". Highlights are not available for pictures."}</figcaption>
     </figure>
   );
 }

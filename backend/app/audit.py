@@ -17,14 +17,20 @@ def _hash(prev: str, at: datetime, actor: str, action: str, invoice_id, detail: 
 
 
 def write(db, workspace_id, actor: str, action: str, invoice_id=None, **detail):
+    write_many(db, workspace_id, [(actor, action, invoice_id, detail)])
+
+
+def write_many(db, workspace_id, events: list[tuple]):
     """Call only while the workspace is locked, so two rows cannot follow the same row."""
     last = db.execute("SELECT hash FROM audit_log WHERE workspace_id = %s ORDER BY id DESC LIMIT 1",
                       (workspace_id,)).fetchone()
-    prev, at = last["hash"] if last else "start", datetime.now(UTC)
-    db.execute("INSERT INTO audit_log (workspace_id, invoice_id, at, actor, action, detail, prev_hash, hash) "
-               "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-               (workspace_id, invoice_id, at, actor, action, Jsonb(detail), prev,
-                _hash(prev, at, actor, action, invoice_id, detail)))
+    prev, at, rows = last["hash"] if last else "start", datetime.now(UTC), []
+    for actor, action, invoice_id, detail in events:
+        new = _hash(prev, at, actor, action, invoice_id, detail)
+        rows.append((workspace_id, invoice_id, at, actor, action, Jsonb(detail), prev, new))
+        prev = new
+    db.cursor().executemany("INSERT INTO audit_log (workspace_id, invoice_id, at, actor, action, detail, prev_hash, hash) "
+                            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)", rows)
 
 
 def read(db, workspace_id) -> dict:

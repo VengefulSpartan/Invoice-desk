@@ -11,7 +11,6 @@ from PIL import Image
 
 from backend.app import ai, assistant, config, db, seed, workflow
 from backend.app.checks import rupees
-from backend.app.models import Invoice
 
 from .conftest import MANAGER, find
 
@@ -105,9 +104,9 @@ def test_two_approvals_at_once_cannot_pay_for_the_same_delivery(visitor):
     first = next(s for s in seed.samples() if s["file"] == "queue-05.pdf")["answers"]
     with db.connect() as conn:
         workflow.lock(conn, workspace)
-        ids = [workflow.add_invoice(conn, workspace, "Clerk", Invoice.model_validate(
-            {**first, "invoice_number": f"X-{n}", "invoice_date": f"2026-{n}-01"}), filename="x.pdf", mime="application/pdf",
-            reader="sample", sample="queue-05.pdf") for n in (10, 11)]
+        ids = workflow.add_samples(conn, workspace, [
+            {"file": "queue-05.pdf", "mime": "application/pdf",
+             "answers": {**first, "invoice_number": f"X-{n}", "invoice_date": f"2026-{n}-01"}} for n in (10, 11)])
     with ThreadPoolExecutor(2) as pool:
         codes = list(pool.map(lambda i: visitor.post(f"/api/invoices/{i}/approve").status_code, ids))
     assert sorted(codes) == [200, 409]
@@ -129,7 +128,9 @@ def test_without_ai_a_known_layout_is_read_by_rules_and_a_scan_is_refused(visito
     done = visitor.post("/api/samples/try-1.pdf")
     inv = visitor.get(f"/api/invoices/{done.json()['id']}").json()
     assert inv["reader"] == "rules" and inv["status"] == "ready" and "total" in inv["boxes"]
-    assert visitor.post("/api/samples/try-3.jpg").status_code == 503
+    scan = visitor.get(f"/api/invoices/{visitor.post('/api/samples/try-3.jpg').json()['id']}").json()
+    assert scan["status"] == "failed" and "not switched on" in scan["read_error"]
+    assert visitor.post(f"/api/invoices/{scan['id']}/approve").status_code == 400
     assert visitor.post("/api/samples/reference.json").status_code == 404
 
 
@@ -141,7 +142,7 @@ def test_bad_files_are_refused(visitor, name, content):
 
 def test_upload_limit(visitor, monkeypatch):
     monkeypatch.setattr(config, "UPLOADS_PER_WORKSPACE", 1)
-    assert visitor.post("/api/samples/try-1.pdf").status_code == 201
+    assert visitor.post("/api/samples/try-1.pdf").status_code == 202
     assert visitor.post("/api/samples/try-1.pdf").status_code == 400
 
 

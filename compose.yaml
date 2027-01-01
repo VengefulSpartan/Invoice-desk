@@ -1,0 +1,19 @@
+# The app and its database on your own computer: docker compose up, then open http://localhost:8000
+services:
+  app:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://postgres@db:5432/invoice_desk
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: invoice_desk
+    healthcheck:
+      test: pg_isready -U postgres -d invoice_desk
+      interval: 2s
+      retries: 20

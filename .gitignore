@@ -9,3 +9,5 @@ dist/
 .terraform/
 terraform.tfvars
 evals/files/
+uploads/
+build/

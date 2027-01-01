@@ -31,10 +31,10 @@ export default function Upload({ ai, onClose, onDone }) {
       <h3>Or use your own file</h3>
       <label className={`drop ${busy ? "busy" : ""}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!busy) sendFile(e.dataTransfer.files[0]); }}>
         <input type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={busy} onChange={(e) => { sendFile(e.target.files[0]); e.target.value = ""; }} />
-        <span>{busy ? "Reading the invoice…" : "Choose a file or drop it here"}</span>
+        <span>{busy ? "Uploading…" : "Choose a file or drop it here"}</span>
         <small>PDF, PNG or JPG, up to 3 MB and 3 pages</small>
       </label>
-      <p className="note">This is a public demo, so please do not upload real invoices. {ai === "on" && "Files are sent to Google Gemini for reading. "}Uploads are deleted from here after a day.</p>
+      <p className="note">This is a public demo, so please do not upload real invoices. {ai === "on" && "Files are sent to Google Gemini for reading. "}Uploads are deleted automatically within a few days.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="link" onClick={() => dialog.current.close()}>Close</button>
     </dialog>

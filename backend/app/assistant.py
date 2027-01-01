@@ -5,12 +5,14 @@ contains hidden instructions, the worst outcome is an odd answer, never a paymen
 """
 import json
 import re
+import time
 from decimal import Decimal
 
 from . import ai, workflow
 from .db import connect
 
 MAX_STEPS = 4
+MAX_SECONDS = 24       # API Gateway gives up after 30
 RULES = """You help an accounts payable clerk understand supplier invoices in this workspace.
 - Answer only from the lookup results. If they do not contain the answer, say so.
 - Look things up before you answer any question about invoices, orders or suppliers.
@@ -91,9 +93,10 @@ def answer(workspace_id, question: str, history: list[dict]) -> str:
     steps = [{"type": "user_input" if m["role"] == "user" else "model_output",
               "content": [{"type": "text", "text": m["body"]}]} for m in history]
     steps.append({"type": "user_input", "content": [{"type": "text", "text": question}]})
-    evidence = [question]
+    evidence, started = [question], time.monotonic()
     for turn in range(MAX_STEPS):
-        reply = ai.call("chat", workspace_id, input=steps, system_instruction=RULES,
+        time_left = max(MAX_SECONDS - (time.monotonic() - started), 1)
+        reply = ai.call("chat", workspace_id, timeout=time_left, input=steps, system_instruction=RULES,
                         **({"tools": TOOLS} if turn < MAX_STEPS - 1 else {}))
         calls = [s for s in reply.steps or [] if s.type == "function_call"]
         if not calls:
